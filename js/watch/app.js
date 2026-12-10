@@ -123,7 +123,7 @@
   }
 
   // ---------- 渲染 ----------
-  const fen2yuan = (fen) => { const n = Number(fen) / 100; return n >= 10000 ? (n / 10000).toFixed(2).replace(/\.?0+$/, '') + '万' : String(Math.round(n * 100) / 100); };
+  const fen2yuan = (fen) => { const n = Number(fen); return Number.isFinite(n) ? String(Math.round(n / 100)) : ''; };
 
   function renderItem(it, ws) {
     const on = !!ws[it.id];
