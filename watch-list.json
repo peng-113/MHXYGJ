@@ -1,6 +1,6 @@
 {
-  "rev": 1795573856188,
-  "updatedAt": "2026-11-25T02:30:56.188Z",
+  "rev": 1796893083574,
+  "updatedAt": "2026-12-10T08:58:03.574Z",
   "items": [
     {
       "id": "w_mwvib863tjfk",
@@ -9,6 +9,15 @@
       "serverid": "215",
       "eid": "202611242200113-215-VTC9DODLCI9E",
       "threshold": 10,
+      "enabled": true
+    },
+    {
+      "id": "w_mxhboomxhyja",
+      "name": "好底子无锦衣LB",
+      "url": "https://xyq.cbg.163.com/web/equip/215/202612082100113-215-R3SDLOWDCMQV",
+      "serverid": "215",
+      "eid": "202612082100113-215-R3SDLOWDCMQV",
+      "threshold": 5,
       "enabled": true
     }
   ]
