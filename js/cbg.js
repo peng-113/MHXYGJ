@@ -109,10 +109,13 @@
     if (parts.length < 3) throw new Error('密文格式异常（缺少 @盐@ 段）');
     const salt = parts[1];
     const obj = JSON.parse(b64ToText(parts[2].replace(/\s+/g, '')));
-    if (!obj || typeof obj.d !== 'string') throw new Error('密文解码后缺少 d 字段');
+    // 新版（2026-11 藏宝阁 SPA 改版）：base64 解码后直接是 LPC 密文字符串
+    // 旧版：解码后是 {"d": "LPC密文"} 对象，取 .d
+    const enc = typeof obj === 'string' ? obj : (obj && typeof obj.d === 'string' ? obj.d : null);
+    if (!enc) throw new Error('密文解码后既非字符串也无 d 字段');
     let out = '';
-    for (let i = 0; i < obj.d.length; i++) {
-      out += String.fromCharCode(obj.d.charCodeAt(i) ^ salt.charCodeAt(i % salt.length));
+    for (let i = 0; i < enc.length; i++) {
+      out += String.fromCharCode(enc.charCodeAt(i) ^ salt.charCodeAt(i % salt.length));
     }
     return out;
   }
