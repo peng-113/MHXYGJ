@@ -59,9 +59,21 @@ function loadJson(file, def) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return def; }
 }
 
+/** 分 → 元：统一精确到个位数（整数元），不再使用“万”缩写 */
 function money(fen) {
-  const n = Number(fen) / 100;
-  return n >= 10000 ? (n / 10000).toFixed(1) + '万' : String(Math.round(n));
+  const n = Number(fen);
+  if (!Number.isFinite(n)) return '';
+  return String(Math.round(n / 100));
+}
+
+/** 解析接口的 price_desc（"14850.00" / "1.7万" / "17,000"）→ 元（整数）；无法解析返回 null */
+function priceDescToYuan(desc) {
+  if (desc == null || desc === '') return null;
+  const s = String(desc).trim().replace(/,/g, '');
+  const m = s.match(/^([\d.]+)\s*万/);
+  if (m) { const v = Number(m[1]); return Number.isFinite(v) ? Math.round(v * 10000) : null; }
+  const v = Number(s);
+  return Number.isFinite(v) ? Math.round(v) : null;
 }
 
 /** 搜索接口成功判定（实测成功返回 status:1 / status_code:OK） */
@@ -84,12 +96,12 @@ async function alertOnce(state, key, hours, msg) {
 
 function resultLine(r) {
   const name = r.equip_name || r.name || '未知角色';
-  // 金额按实际售价精确显示（price_desc 为官方标价，如 "14850.00"）
-  let price = money(r.price);
-  if (r.price_desc) {
-    const p = Number(r.price_desc);
-    price = (Number.isInteger(p) ? p.toLocaleString('en-US') : r.price_desc) + '元';
-  }
+  // 金额统一精确到元（个位数）：优先用分字段换算，price_desc 仅作兜底
+  let priceYuan = null;
+  const fenPrice = Number(r.price);
+  if (Number.isFinite(fenPrice) && fenPrice > 0) priceYuan = Math.round(fenPrice / 100);
+  else priceYuan = priceDescToYuan(r.price_desc);
+  const price = priceYuan != null ? priceYuan + '元' : '价格未知';
   const server = [r.area_name, r.server_name].filter(Boolean).join('-');
   const level = r.level_desc || (r.level != null ? r.level + '级' : '');
   // 电脑版藏宝阁原网址：equip_detail.py 不会按 UA 跳转到微信手机页（企微内可直接打开）
@@ -539,7 +551,7 @@ async function runSearch(ctx, roleSchemes, petSchemes, watchItems, state, browse
       md += `\n—— ${kindLabel}方案「${scheme.name}」（降价 ${drops.length} 个）——\n`;
       md += drops.slice(0, 8).map(({ r, prev, price }) => {
         const oldP = money(prev);
-        const newP = r.price_desc ? r.price_desc.replace(/\.?0+$/, '') : money(price);
+        const newP = money(price);
         const pct = Math.round((prev - price) / prev * 100);
         return resultLine(r) + `\n> 💰 ${oldP}元 → **${newP}元**（降 ${pct}%）`;
       }).join('\n\n');
@@ -602,8 +614,8 @@ async function runSearch(ctx, roleSchemes, petSchemes, watchItems, state, browse
   process.exit(0);
 }
 
-/** 分 → 万元/元 显示 */
+/** 分 → 元（精确到个位数） */
 function fen2yuan(fen) {
-  const n = Number(fen) / 100;
-  return n >= 10000 ? (n / 10000).toFixed(2).replace(/\.?0+$/, '') + '万' : String(Math.round(n * 100) / 100);
+  const n = Number(fen);
+  return Number.isFinite(n) ? String(Math.round(n / 100)) : '';
 }
