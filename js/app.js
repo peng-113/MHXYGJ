@@ -578,32 +578,39 @@
     return { summary, warnings: r.warnings };
   }
 
-  /** 书签小工具代码：在藏宝阁页面读取密文、机缘上限与售价，带参打开本站 */
+  /** 书签小工具代码：在藏宝阁页面读取密文、机缘上限与售价，带参打开本站
+   *  2026-11 藏宝阁改版：详情页变 SPA，旧 equip_desc_value textarea 已消失。
+   *  新策略：双通道——优先旧 textarea（老页面兼容），失败则解析 URL 的 eid/serverid，
+   *  调用站内新接口 get_equip_detail 取 equip_desc（密文格式已由 cbg.js 兼容）。 */
   function buildBookmarklet() {
     const site = location.origin + location.pathname;
     const code = [
       '(function(){',
+      "function go(d,j,pr){var p=encodeURIComponent(JSON.stringify({d:d,j:j,p:pr}));window.open('" + site + "#mhy='+p,'_blank');}",
+      "function readPage(){var t=(document.body.innerText||'').replace(/\\s+/g,' ');return t;}",
+      "function jiYuanFromText(t){var mm=t.match(/月饼粽子机缘[：:]\\s*(\\d+)\\s*\\/\\s*(\\d+)/);return mm?mm[1]+'/'+mm[2]:'';}",
+      // 通道一：旧版 textarea
       "var el=document.getElementById('equip_desc_value');",
-      "if(!el){alert('没找到角色数据：请先登录藏宝阁、打开账号详情页，等页面显示等级/修炼信息后再点这个书签。');return;}",
-      "var d=String(el.value||el.textContent||'').replace(/\\s+/g,'');",
-      "var m=d.match(/@[^@]+@[A-Za-z0-9+/=]+@?/);",
-      'if(m){d=m[0];}',
-      "if(d.length<50){alert('角色数据为空：可能未登录或页面还没加载完，稍等几秒再点。');return;}",
-      "var j='';",
-      "var t=(document.body.innerText||'').replace(/\\s+/g,' ');",
-      "var mm=t.match(/月饼粽子机缘[：:]\\s*(\\d+)\\s*\\/\\s*(\\d+)/);",
-      'if(mm){j=mm[1]+"/"+mm[2];}',
-      // 售价：优先页面内嵌数据里的 "price"（本商品），再退回带 ￥ 的价格元素
-      "var pr='';",
-      'try{var html=document.documentElement.outerHTML;',
-      "var p1=html.match(/\"price\"\\s*:\\s*['\"]?\\s*(\\d+(?:\\.\\d+)?)/);",
-      'if(p1&&Number(p1[1])>0){pr=p1[1];}}catch(e){}',
-      'if(!pr){try{var nodes=document.querySelectorAll("[class*=price]");',
-      "for(var i=0;i<nodes.length;i++){var tx=(nodes[i].textContent||'').replace(/\\s+/g,'');",
-      "var p2=tx.match(/[￥¥]([\\d,]+(?:\\.\\d+)?)/);",
-      "if(p2){pr=p2[1].replace(/,/g,'');break;}}}catch(e){}}",
-      "var p=encodeURIComponent(JSON.stringify({d:d,j:j,p:pr}));",
-      "window.open('" + site + "#mhy='+p,'_blank');",
+      "if(el){var d=String(el.value||el.textContent||'').replace(/\\s+/g,'');var m=d.match(/@[^@]+@[A-Za-z0-9+/=]+@?/);if(m)d=m[0];",
+      "if(d&&d.length>50){",
+      "var pr='';try{var h=document.documentElement.outerHTML;var p1=h.match(/\"price\"\\s*:\\s*['\"]?\\s*(\\d+(?:\\.\\d+)?)/);if(p1&&Number(p1[1])>0)pr=p1[1];}catch(e){}",
+      "go(d,jiYuanFromText(readPage()),pr);return;}}",
+      // 通道二：SPA 新接口
+      "var q=location.search||'';var hash=location.hash||'';",
+      "var eid='',sid='';",
+      "var cm=(location.pathname+hash).match(/equip_detail|equip\\/(\\d+)\\/([0-9A-Za-z-]+)/);",
+      "var me=location.href.match(/[?&](?:eid|equipid)=([0-9A-Za-z-]+)/);if(me)eid=me[1];",
+      "var ms=location.href.match(/[?&](?:s|serverid|serverId)=(\\d+)/);if(ms)sid=ms[1];",
+      "var pe=location.pathname.match(/equip\\/(\\d+)\\/([0-9A-Za-z-]+)/);if(pe){if(!sid)sid=pe[1];if(!eid)eid=pe[2];}",
+      "if(!eid){alert('拿不到商品ID：请在账号详情页（能看到等级/修炼信息）再点这个书签。');return;}",
+      "var api='https://xyq.cbg.163.com/cgi/api/get_equip_detail?client_type=web&nweb=1&exter=direct&page_session_id=-&exclude_equip_desc=0'+(sid?'&serverid='+sid:'')+'&eid='+encodeURIComponent(eid)+'&_='+Date.now();",
+      "fetch(api,{credentials:'include'}).then(function(r){return r.json();}).then(function(j){",
+      "var e=(j&&j.equip)||{};var d=e.equip_desc||'';",
+      "if(!d||d.length<50){alert('接口未返回角色密文：可能未登录藏宝阁，请先登录后再试。');return;}",
+      "var pr=e.price?(Number(e.price)/100).toFixed(2):'';",
+      "var jy=jiYuanFromText(readPage());",
+      "go(d,jy,pr);",
+      "}).catch(function(err){alert('读取失败：'+err.message+'\\n可改用“粘贴页面源码”方式导入。');});",
       '})()',
     ].join('');
     return 'javascript:' + code;
