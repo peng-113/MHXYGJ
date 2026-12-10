@@ -2,7 +2,7 @@
 (function (root) {
   const MHY = root.MHY || (root.MHY = {});
 
-  const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const money = (n) => Math.round(Number(n) || 0);
 
   async function buildWorkbook(character, params, result, meta) {
     const ExcelJS = root.ExcelJS;
