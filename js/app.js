@@ -179,7 +179,7 @@
   const relPath = (p) => String(p || '').replace(/^character\./, '');
 
   // ---------- 工具 ----------
-  const fmtMoney = (n) => '¥' + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtMoney = (n) => '¥' + Math.round(Number(n) || 0).toLocaleString('zh-CN');
   const fmtInt = (n) => (Math.round(Number(n) || 0)).toLocaleString('zh-CN');
   const toNum = (v) => {
     if (v === '' || v === null || v === undefined) return undefined;
