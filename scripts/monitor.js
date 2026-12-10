@@ -136,11 +136,15 @@ async function isLoggedIn(page) {
   });
 }
 
-/** 解析藏宝阁详情链接（PC 与手机版格式）→ { serverid, eid } */
+/** 解析藏宝阁详情链接（新版 SPA、PC 与手机版格式）→ { serverid, eid } */
 function parseEquipUrl(url) {
   const u = String(url || '').trim();
   if (!u) return null;
-  const m = u.match(/\/cgi\/mweb\/equip\/(\d+)\/([A-Za-z0-9_-]+)/);
+  // 新版 SPA 路径：/web/equip/{serverid}/{eid}（也可能位于 xyq-web 域）
+  let m = u.match(/\/web\/equip\/(\d+)\/([A-Za-z0-9_-]+)/);
+  if (m) return { serverid: m[1], eid: m[2] };
+  // 手机版路径：/cgi/mweb/equip/{serverid}/{eid}
+  m = u.match(/\/cgi\/mweb\/equip\/(\d+)\/([A-Za-z0-9_-]+)/);
   if (m) return { serverid: m[1], eid: m[2] };
   try {
     const q = new URL(u, 'https://xyq.cbg.163.com').searchParams;
