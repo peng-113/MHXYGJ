@@ -29,13 +29,16 @@
     return 'peng-113/MHXYGJ';
   }
 
-  /** 解析藏宝阁详情链接 → { serverid, eid }；支持 PC 与手机版格式 */
+  /** 解析藏宝阁详情链接 → { serverid, eid }；支持新版 SPA、PC 与手机版格式 */
   function parseEquipUrl(url) {
     const u = String(url || '').trim();
     if (!u) return null;
     try {
+      // 新版 SPA 路径：/web/equip/{serverid}/{eid}（也可能位于 xyq-web 域）
+      let m = u.match(/\/web\/equip\/(\d+)\/([A-Za-z0-9_-]+)/);
+      if (m) return { serverid: m[1], eid: m[2] };
       // 手机版路径：/cgi/mweb/equip/{serverid}/{eid}
-      const m = u.match(/\/cgi\/mweb\/equip\/(\d+)\/([A-Za-z0-9_-]+)/);
+      m = u.match(/\/cgi\/mweb\/equip\/(\d+)\/([A-Za-z0-9_-]+)/);
       if (m) return { serverid: m[1], eid: m[2] };
       const q = new URL(u, 'https://xyq.cbg.163.com').searchParams;
       const eid = q.get('eid');
@@ -45,7 +48,8 @@
     return null;
   }
 
-  const pcUrl = (it) => `https://xyq.cbg.163.com/cgi-bin/equip_detail.py?s=${it.serverid}&eid=${encodeURIComponent(it.eid)}&client_type=web&o`;
+  // 新版藏宝阁已改用 /web/equip/ 路径；优先展示用户粘贴的原始链接，老数据回退到旧 CGI
+  const pcUrl = (it) => it.url || `https://xyq.cbg.163.com/web/equip/${it.serverid}/${encodeURIComponent(it.eid)}`;
 
   // ---------- 数据 ----------
   let items = [];
