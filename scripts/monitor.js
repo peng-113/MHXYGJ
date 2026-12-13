@@ -192,10 +192,18 @@ async function fetchWatchPrice(ctx, item) {
   const u = `https://xyq-web.cbg.163.com/cgi/api/get_equip_detail?client_type=web&serverid=${item.serverid}&eid=${encodeURIComponent(item.eid)}&exclude_equip_desc=1&exter=direct&page_session_id=-&_=${Date.now()}`;
   const resp = await ctx.request.get(u, { headers: { Referer: 'https://xyq-web.cbg.163.com/' } });
   const j = JSON.parse(await resp.text());
-  if (!isOk(j)) throw new Error('详情接口失败: ' + (j.msg || j.status || '未知'));
+  const msg = String(j.msg || '');
+  // 商品已下架/已售出/被删除：接口返回 status=0 + "物品不存在"。按「下架」处理，保留真实原因
+  if (/不存在/.test(msg)) {
+    return { gone: true, goneReason: msg, equip_name: '', price: 0, is_selling: 0, expire_time_desc: '' };
+  }
+  // status_code=ERR 是明确的失败（isOk 会把 status=0 误判成功），透传真实原因
+  if (j.status_code === 'ERR') throw new Error('详情接口失败: ' + (msg || '未知错误'));
+  if (!isOk(j)) throw new Error('详情接口失败: ' + (msg || j.status || '未知'));
   const e = j.equip || {};
   if (!e.equip_name && !e.price) throw new Error('详情接口无数据');
   return {
+    gone: false,
     equip_name: e.equip_name || '',
     price: Number(e.price) || 0, // 分
     is_selling: e.status === 2 ? 1 : 0,
@@ -421,20 +429,28 @@ function compareWatchItem(state, item, equip) {
   const price = Number(equip.price) || 0;
   const prevRec = state.watch[item.id] || {};
   const prev = Number(prevRec.price) || 0;
-  const label = item.name || equip.equip_name || ('链接 ' + item.eid.slice(-10));
-  if (!equip.price && !equip.equip_name) {
-    // 商品已下架/已售出：只提醒一次
-    if (prevRec.price && !prevRec.gone) {
-      prevRec.gone = true;
-      log(`链接「${label}」已下架/售出`);
-      return { alert: { item, label, gone: true } };
+  const label = item.name || equip.equip_name || prevRec.name || ('链接 ' + item.eid.slice(-10));
+  const isGone = !!equip.gone || (!equip.price && !equip.equip_name);
+  if (isGone) {
+    // 商品已下架/已售出：首次发现时提醒一次，并记录 gone 状态
+    if (!prevRec.gone) {
+      state.watch[item.id] = Object.assign({}, prevRec, { gone: true, name: label, goneReason: equip.goneReason || '物品不存在', goneAt: Date.now() });
+      log(`链接「${label}」已下架/售出（${equip.goneReason || '物品不存在'}）`);
+      return { alert: { item, label, gone: true, goneReason: equip.goneReason || '物品不存在' } };
     }
-    state.watch[item.id] = prevRec;
+    state.watch[item.id] = prevRec; // 仍下架：不再重复提醒
     return { alert: null };
+  }
+  // 商品重新上架（此前标记过 gone，现在又有价格）：提醒恢复
+  if (prevRec.gone && price) {
+    const pct = prev ? Math.round((price - prev) / prev * 1000) / 10 : null;
+    state.watch[item.id] = { price, name: label, gone: false, recoveredAt: Date.now() };
+    log(`链接「${label}」已重新上架，价格 ${money(price)}元`);
+    return { alert: { item, label, recovered: true, prev, price, pct } };
   }
   if (!prev) {
     // 首次采集：记录基价，不提醒
-    state.watch[item.id] = { price, name: label };
+    state.watch[item.id] = { price, name: label, gone: false };
     log(`链接「${label}」基价已记录: ${money(price)}元`);
     return { alert: null };
   }
@@ -566,10 +582,13 @@ async function runSearch(ctx, roleSchemes, petSchemes, watchItems, state, browse
   // 监控链接价格变化提醒
   if (watchAlerts.length) {
     let md = '📊 **链接价格监控提醒**\n';
-    watchAlerts.slice(0, 10).forEach(({ item, label, prev, price, pct, up, gone }) => {
-      const link = `${HOME}/cgi-bin/equip_detail.py?s=${item.serverid}&eid=${encodeURIComponent(item.eid)}&client_type=web&o`;
+    watchAlerts.slice(0, 10).forEach(({ item, label, prev, price, pct, up, gone, goneReason, recovered }) => {
+      const link = item.url || `${HOME}/web/equip/${item.serverid}/${encodeURIComponent(item.eid)}`;
       if (gone) {
-        md += `\n**${label}**\n> ⚠️ 已下架或已售出\n[查看详情](${link})\n`;
+        md += `\n**${label}**\n> ⚠️ 已下架或已售出（${goneReason || '物品不存在'}），请到链接监控页更新或更换该链接\n[查看详情](${link})\n`;
+      } else if (recovered) {
+        const chg = (pct === null || !prev) ? '' : `，较下架前${pct >= 0 ? '涨' : '跌'} ${Math.abs(pct)}%（${money(prev)}元 → ${money(price)}元）`;
+        md += `\n**${label}**\n> ✅ 已重新上架，当前 **${money(price)}元**${chg}\n[查看详情](${link})\n`;
       } else {
         md += `\n**${label}**\n> 💰 ${money(prev)}元 → **${price ? money(price) + '元' : '价格未知'}**（${up ? '涨' : '跌'} ${Math.abs(pct)}%，阈值 ${item.threshold}%）\n[查看详情](${link})\n`;
       }
