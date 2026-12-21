@@ -1,22 +1,13 @@
 {
-  "rev": 1796893083574,
-  "updatedAt": "2026-12-10T08:58:03.574Z",
+  "rev": 1797832313790,
+  "updatedAt": "2026-12-21T05:51:53.790Z",
   "items": [
     {
-      "id": "w_mwvib863tjfk",
-      "name": "金ID",
-      "url": "https://xyq.cbg.163.com/equip?s=215&eid=202611242200113-215-VTC9DODLCI9E&equip_refer=29&view_loc=my_collect&from_shareid=2105181600128-ZBZJNDHEVZIFQYPJ",
+      "id": "w_mxwuw7sx3jci",
+      "name": "专用链子HS",
+      "url": "https://xyq.cbg.163.com/web/equip/215/202612170200113-215-CSQTGGVWPI1S?view_loc=my_collect",
       "serverid": "215",
-      "eid": "202611242200113-215-VTC9DODLCI9E",
-      "threshold": 10,
-      "enabled": true
-    },
-    {
-      "id": "w_mxhboomxhyja",
-      "name": "好底子无锦衣LB",
-      "url": "https://xyq.cbg.163.com/web/equip/215/202612082100113-215-R3SDLOWDCMQV",
-      "serverid": "215",
-      "eid": "202612082100113-215-R3SDLOWDCMQV",
+      "eid": "202612170200113-215-CSQTGGVWPI1S",
       "threshold": 5,
       "enabled": true
     }
