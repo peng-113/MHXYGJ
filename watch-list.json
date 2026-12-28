@@ -1,15 +1,5 @@
 {
-  "rev": 1797832313790,
-  "updatedAt": "2026-12-21T05:51:53.790Z",
-  "items": [
-    {
-      "id": "w_mxwuw7sx3jci",
-      "name": "专用链子HS",
-      "url": "https://xyq.cbg.163.com/web/equip/215/202612170200113-215-CSQTGGVWPI1S?view_loc=my_collect",
-      "serverid": "215",
-      "eid": "202612170200113-215-CSQTGGVWPI1S",
-      "threshold": 5,
-      "enabled": true
-    }
-  ]
+  "rev": 1798451498488,
+  "updatedAt": "2026-12-28T09:51:38.488Z",
+  "items": []
 }
